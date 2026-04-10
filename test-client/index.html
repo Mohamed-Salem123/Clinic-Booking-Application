@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test Client</title>
+</head>
+<body>
+    <h1>API Test Client</h1>
+    <button id="testHealth">Test Health Endpoint</button>
+    <button id="testDoctors">Test Doctors Endpoint</button>
+    <pre id="result"></pre>
+
+    <script>
+        document.getElementById('testHealth').addEventListener('click', async () => {
+            const resultElement = document.getElementById('result');
+            resultElement.textContent = 'Loading...';
+            try {
+                const response = await fetch('http://localhost:3000/api/health');
+                const data = await response.json();
+                resultElement.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultElement.textContent = `Error: ${error.message}`;
+            }
+        });
+
+        document.getElementById('testDoctors').addEventListener('click', async () => {
+            const resultElement = document.getElementById('result');
+            resultElement.textContent = 'Loading...';
+            try {
+                const response = await fetch('http://localhost:3000/api/doctors');
+                const data = await response.json();
+                resultElement.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultElement.textContent = `Error: ${error.message}`;
+            }
+        });
+    </script>
+</body>
+</html>
