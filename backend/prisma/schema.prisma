@@ -1,0 +1,155 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// For SQLite, we'll use strings instead of enums
+// User Roles: "PATIENT" | "CLINIC"
+// Booking Status: "SCHEDULED" | "COMPLETED" | "CANCELLED"
+// Invoice Status: "UNPAID" | "PAID"
+// Availability Status: "AVAILABLE" | "BOOKED"
+
+// Users table - for both patients and clinics
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         String    // "PATIENT" or "CLINIC"
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  patientBookings Patient?  @relation("PatientUser")
+  clinic         Clinic?   @relation("ClinicUser")
+}
+
+// Patients specific information
+model Patient {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user     User       @relation("PatientUser", fields: [userId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+  reviews  Review[]
+  invoices Invoice[]
+}
+
+// Clinics table
+model Clinic {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  name      String
+  city      String
+  address   String
+  phone     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user     User      @relation("ClinicUser", fields: [userId], references: [id], onDelete: Cascade)
+  doctors  Doctor[]
+  invoices Invoice[]
+}
+
+// Doctors table
+model Doctor {
+  id             String   @id @default(uuid())
+  clinicId       String
+  name           String
+  specialization String
+  bio            String?
+  photo          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  availability Availability[]
+  bookings     Booking[]
+  reviews      Review[]
+}
+
+// Availability table
+model Availability {
+  id        String    @id @default(uuid())
+  doctorId  String
+  date      DateTime
+  startTime DateTime
+  endTime   DateTime
+  status    String    @default("AVAILABLE") // "AVAILABLE" or "BOOKED"
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relations
+  doctor  Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  booking Booking?
+}
+
+// Bookings table
+model Booking {
+  id             String    @id @default(uuid())
+  doctorId       String
+  patientId      String
+  availabilityId String    @unique
+  status         String    @default("SCHEDULED") // "SCHEDULED", "COMPLETED", "CANCELLED"
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  doctor       Doctor       @relation(fields: [doctorId], references: [id])
+  patient      Patient      @relation(fields: [patientId], references: [id])
+  availability Availability @relation(fields: [availabilityId], references: [id])
+  invoice      Invoice?
+}
+
+// Invoices table
+model Invoice {
+  id        String    @id @default(uuid())
+  bookingId String    @unique
+  clinicId  String
+  patientId String
+  amount    Float
+  status    String    @default("UNPAID") // "UNPAID", "PAID"
+  issueDate DateTime  @default(now())
+  dueDate   DateTime
+  paidDate  DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relations
+  booking Booking @relation(fields: [bookingId], references: [id])
+  clinic  Clinic  @relation(fields: [clinicId], references: [id])
+  patient Patient @relation(fields: [patientId], references: [id])
+}
+
+// Reviews table
+model Review {
+  id        String   @id @default(uuid())
+  doctorId  String
+  patientId String
+  rating    Int      // SQLite doesn't support SmallInt
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  doctor  Doctor  @relation(fields: [doctorId], references: [id])
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@unique([doctorId, patientId])
+}
